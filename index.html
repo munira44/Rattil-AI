@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رَتِّلْ | AI Quran Tutor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Reem+Kufi:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #d4af37; --bg: #0b0d0c; --success: #00ff88; --glass: rgba(255,255,255,0.05); }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            background-color: var(--bg); 
+            color: #fff; 
+            font-family: 'Amiri', serif; 
+            background-image: radial-gradient(circle at center, #1a221e 0%, var(--bg) 100%);
+            min-height: 100vh;
+        }
+
+        /* Top Navigation */
+        .top-nav {
+            position: absolute; top: 30px; right: 5%;
+            display: flex; gap: 15px; z-index: 2000;
+        }
+        .nav-btn {
+            background: var(--glass); border: 1px solid var(--gold); color: var(--gold);
+            padding: 8px 20px; border-radius: 12px; cursor: pointer;
+            font-family: 'Reem Kufi'; font-size: 0.9rem; transition: 0.3s;
+        }
+        .nav-btn:hover { background: var(--gold); color: #000; }
+
+        /* Intro Section */
+        #hero {
+            height: 100vh; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+        }
+        .hero-title { font-family: 'Reem Kufi', sans-serif; font-size: 7rem; color: var(--gold); line-height: 1; }
+        .hero-desc { font-family: 'Amiri'; font-size: 1.4rem; opacity: 0.8; margin-top: 15px; max-width: 600px; }
+        .main-start-btn {
+            margin-top: 40px; padding: 15px 60px; border-radius: 50px;
+            background: var(--gold); border: none; font-family: 'Reem Kufi';
+            font-weight: 900; cursor: pointer; box-shadow: 0 10px 30px rgba(212,175,55,0.3);
+        }
+
+        /* Main App Area */
+        #main-app { display: none; padding: 100px 5% 150px; }
+        .mushaf-card {
+            max-width: 900px; margin: 0 auto; background: var(--glass);
+            padding: 60px 40px; border-radius: 40px; border: 1px solid rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+        }
+        .surah-text { font-size: 2.8rem; line-height: 2.3; text-align: justify; direction: rtl; }
+        .word { color: #fff; margin: 0 5px; transition: 0.3s; display: inline-block; }
+        .word.done { color: var(--success); text-shadow: 0 0 15px var(--success); font-weight: bold; }
+        .ayah-num { color: var(--gold); opacity: 0.4; font-size: 1.8rem; margin: 0 10px; }
+
+        /* Aya for Heart Section */
+        .heart-box {
+            max-width: 600px; margin: 60px auto; padding: 30px; 
+            background: rgba(212, 175, 55, 0.03); border: 1px dashed var(--gold);
+            border-radius: 25px; text-align: center;
+        }
+        .heart-input {
+            width: 80%; background: none; border: none; border-bottom: 1px solid var(--gold);
+            color: #fff; font-size: 1.2rem; padding: 10px; text-align: center; outline: none;
+        }
+        #heart-result { margin-top: 25px; font-size: 2rem; color: var(--gold); font-weight: bold; display: none; }
+
+        /* UI Elements */
+        #azkar-panel {
+            display: none; position: fixed; top: 85px; right: 5%; width: 280px;
+            background: #161918; border: 1px solid var(--gold); border-radius: 20px;
+            padding: 20px; z-index: 3000;
+        }
+        #ai-bubble {
+            position: fixed; bottom: 130px; left: 50%; transform: translateX(-50%);
+            background: var(--gold); color: #000; padding: 8px 25px; border-radius: 30px;
+            font-family: 'Reem Kufi'; font-weight: bold; display: none; z-index: 1000;
+        }
+        .mic-fixed { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); z-index: 1000; display: none; }
+        .mic-btn { width: 80px; height: 80px; border-radius: 50%; background: var(--gold); border: none; cursor: pointer; font-size: 2rem; }
+    </style>
+</head>
+<body>
+
+<div class="top-nav">
+    <button class="nav-btn" onclick="toggleAzkar()">الأذكار 📿</button>
+    <button class="nav-btn">تسجيل الدخول</button>
+</div>
+
+<div id="azkar-panel">
+    <h4 style="color:var(--gold); margin-bottom:10px;">أذكار المسلم</h4>
+    <p style="font-size:0.9rem; opacity:0.7;">• سبحان الله وبحمده (100 مرة)</p>
+    <p style="font-size:0.9rem; opacity:0.7;">• استغفر الله واتوب إليه</p>
+</div>
+
+<section id="hero">
+    <h1 class="hero-title">رَتِّلْ</h1>
+    <p class="hero-desc">معلم ذكاء اصطناعي يرافق تلاوتك، يصحح لك الكلمة بكلمة، ويجبر خاطرك بآية.</p>
+    <button class="main-start-btn" onclick="openApp()">ابدأ التلاوة</button>
+</section>
+
+<main id="main-app">
+    <div style="text-align: center; margin-bottom: 40px;">
+        <select id="sSelect" onchange="loadSurah()" style="background:none; color:var(--gold); border:1px solid var(--gold); padding:10px 20px; border-radius:10px; font-family:'Amiri'; outline:none;"></select>
+    </div>
+    <div class="mushaf-card">
+        <div id="surahBox" class="surah-text"></div>
+    </div>
+
+    <div class="heart-box">
+        <h3 style="color:var(--gold); font-family:'Reem Kufi'; margin-bottom:15px;">آية لقلبك</h3>
+        <input type="text" id="heart-in" class="heart-input" placeholder="بماذا تشعر الآن؟ (حزن، ضيق، قلق...)">
+        <br><br>
+        <button class="nav-btn" onclick="getHeartAya()">استشعر الآية</button>
+        <div id="heart-result"></div>
+    </div>
+</main>
+
+<div id="ai-bubble">الذكاء الاصطناعي: أحسنت ✅</div>
+<div class="mic-fixed" id="mic-container"><button id="micBtn" class="mic-btn" onclick="toggleRec()">🎤</button></div>
+
+<script>
+    let rec, active = false, wordsData = [], currentIdx = 0;
+
+    function openApp() {
+        document.getElementById('hero').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        document.getElementById('mic-container').style.display = 'block';
+        fetchSurahs();
+    }
+
+    async function fetchSurahs() {
+        const r = await fetch('https://api.alquran.cloud/v1/surah');
+        const d = await r.json();
+        document.getElementById('sSelect').innerHTML = d.data.map(s => `<option value="${s.number}">${s.name}</option>`).join('');
+        loadSurah();
+    }
+
+    async function loadSurah() {
+        const sNum = document.getElementById('sSelect').value;
+        const r = await fetch(`https://api.alquran.cloud/v1/surah/${sNum}`);
+        const d = await r.json();
+        wordsData = []; currentIdx = 0;
+        const box = document.getElementById('surahBox');
+        box.innerHTML = "";
+        d.data.ayahs.forEach((ayah) => {
+            ayah.text.trim().split(/\s+/).forEach(w => wordsData.push({ text: w, type: 'word' }));
+            wordsData.push({ text: ` ۝${ayah.numberInSurah} `, type: 'ayah' });
+        });
+        box.innerHTML = wordsData.map((w, i) => w.type === 'word' ? `<span class="word" id="w-${i}">${w.text}</span>` : `<span class="ayah-num">${w.text}</span>`).join('');
+    }
+
+    if ('webkitSpeechRecognition' in window) {
+        rec = new webkitSpeechRecognition();
+        rec.lang = 'ar-SA'; rec.interimResults = true; rec.continuous = true;
+        rec.onresult = (e) => {
+            let transcript = "";
+            for (let i = e.resultIndex; i < e.results.length; i++) transcript += e.results[i][0].transcript;
+            const spoken = transcript.replace(/[\u064B-\u065F]/g, "").replace(/أ|إ|آ/g, "ا").trim();
+            
+            for (let j = currentIdx; j < wordsData.length; j++) {
+                if (wordsData[j].type === 'ayah') { currentIdx = j + 1; continue; }
+                const target = wordsData[j].text.replace(/[\u064B-\u065F]/g, "").replace(/أ|إ|آ/g, "ا").trim();
+                if (spoken.includes(target)) {
+                    document.getElementById(`w-${j}`).classList.add('done');
+                    const bubble = document.getElementById('ai-bubble');
+                    bubble.style.display = 'block'; setTimeout(() => bubble.style.display = 'none', 700);
+                    currentIdx = j + 1;
+                } else break;
+            }
+        };
+    }
+
+    function toggleRec() {
+        if(!active) { rec.start(); active = true; document.getElementById('micBtn').style.background = '#ff3b30'; }
+        else { rec.stop(); active = false; document.getElementById('micBtn').style.background = '#d4af37'; }
+    }
+
+    function toggleAzkar() {
+        const p = document.getElementById('azkar-panel');
+        p.style.display = (p.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function getHeartAya() {
+        const mood = document.getElementById('heart-in').value;
+        const res = document.getElementById('heart-result');
+        let aya = "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ";
+        if(mood.includes("حزن")) aya = "لَا تَحْزَنْ إِنَّ اللَّهَ مَعَنَا";
+        if(mood.includes("ضيق")) aya = "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا";
+        res.innerText = aya; res.style.display = 'block';
+    }
+</script>
+</body>
+</html>
